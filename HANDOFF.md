@@ -17,7 +17,7 @@ State as of December 8, 2026, branch `claude/project-thread-ys5e7w`.
 
 ## Next steps (M3)
 
-1. Profile on a real GPU. Open `/?debug`, then run `__slowerr.restoreStats()` and look at the stats panel. Record FPS for each quality preset in VERIFICATION.md.
+1. Profile on a real GPU. Turn on Settings → Graphics → "Show performance stats". Record FPS for each quality preset in VERIFICATION.md.
 2. If it is slow:
    - shrink `QUALITY` radii in `src/engine/settings.ts`
    - merge static parts per tile in `src/render/tiles.ts`
