@@ -1,63 +1,56 @@
-# Slowerr
+# slowerr.
 
-**Take the scenic route.** A playable, endless procedural tram journey. Vite + React + TypeScript + Three.js. Runs entirely in the browser, with no API keys, database, backend, paid APIs, external assets, or runtime network services.
+**Take the scenic route.** An endless, seeded, procedural world explored by tram: hamlets, villages, market towns and cities joined by a branching rail network across coasts, rivers, hills and forests. There are no missions and no score. It is free and runs entirely in the browser, with no backend, no sign-in, no API keys and no external assets.
 
-[Play Slowerr](https://slowerr.vercel.app/) · [Verification notes](VERIFICATION.md)
+[Play](https://slowerr.vercel.app/) · [Roadmap](ROADMAP.md) · [Architecture](ARCHITECTURE.md) · [Verification](VERIFICATION.md) · [Handoff](HANDOFF.md)
 
 ## Run
 
-Requires Node.js 22.12+ (Node 24 recommended).
+Requires Node.js 22.12+.
 
 ```sh
 npm ci
-npm run dev
+npm run dev        # development server
+npm run check      # lint + tests + production build
+npm run preview    # serve dist/
 ```
 
-Open the Local URL Vite prints. The tram starts gently accelerating immediately.
-
-```sh
-npm run lint
-npm test
-npm run build
-npm run preview
-```
+Add `?debug` to the URL to expose the running game as `globalThis.__slowerr` for inspection.
 
 ## Controls
 
-| Control          | Action                                 |
-| ---------------- | -------------------------------------- |
-| W / Up, S / Down | Hold to adjust cruise speed            |
-| Slider / − / +   | Set target speed, 0–36 km/h            |
-| Space            | Pause / resume                         |
-| C                | Cycle follow, cinematic, driver’s seat |
-| B                | Ring bell (locally synthesized audio)  |
-| H                | Hide / show interface                  |
-| Settings         | Graphics, camera, world seed           |
+| Input | Action |
+| --- | --- |
+| W / S, ↑ / ↓ | Faster / slower (cruise) or throttle / brake (manual) |
+| Tab | Switch autodrive / cruise / manual |
+| Q / E | Choose the left / right branch at the next junction |
+| R | Let autodrive choose the next junction again |
+| Space | Pause |
+| C, 1–5 | Cycle chase / cab / cinematic / orbit, or pick chase, cab, cinematic, orbit, free |
+| Drag, wheel | Look around, zoom |
+| M | World map (click a place to travel there) |
+| P | Photo mode (time, weather, season, field of view, 1–3× capture) |
+| F | Save a favourite place |
+| B | Bell |
+| H | Hide the interface |
+| Esc | Menu |
+| Gamepad | Left stick speed, right stick look, A bell, B camera, X pause, Y map, D-pad route, bumpers drive mode (untested on hardware) |
 
-Settings pause the simulation while open. Hidden tabs suspend travel. Braking to zero differs from pause: the tram decelerates smoothly. Seed links reproduce scenery, not journey progress. Graphics preference is stored locally; there are no accounts or cookies.
+Everything is saved locally: settings, your journey (auto-saved every 10 s), favourites and postcards.
 
 ## Project map
 
 ```text
-src/
-  game/
-    Game.ts                  # runtime lifecycle and integration
-    simulation/              # pure RNG, route and tram movement
-    world/                   # seeded town descriptors and chunk planner
-    rendering/               # shared assets, instanced town and tram
-    camera/                  # three damped camera views
-    environment/             # sky, fog, sunlight, hills and clouds
-    performance/             # graphics presets and simulation budgets
-  ui/                        # React HUD, settings, icons and styling
-tests/                       # deterministic world and physics tests
+src/world/     # pure, deterministic generation: noise, terrain, settlements, rail graph,
+               # city planner, architecture kit, tile builder (runs in web workers)
+src/sim/       # pure simulation: journey along the rail graph, tram physics
+src/render/    # Three.js: tile streaming, instanced parts, sky/weather, water, tram model, cameras, ambient life
+src/audio/     # synthesized WebAudio soundscape
+src/engine/    # Game loop, settings and save format
+src/ui/        # React menus, HUD, map, settings
+tests/         # node:test suites for the world and the simulation
 ```
 
-Read [GAME_DESIGN.md](GAME_DESIGN.md), [ARCHITECTURE.md](ARCHITECTURE.md), and [ROADMAP.md](ROADMAP.md) for the design, ownership rules, and next milestones.
+## Deploy
 
-## Vercel
-
-Import `smba11/slowerr` into the existing Vercel project. Use repository root, Vite framework preset, `npm run build`, and `dist` output. `vercel.json` includes those settings. No environment variables or integrations are required. Deploy a feature branch as a preview; promote a validated milestone to `main` for production. The static build is also compatible with other static hosts.
-
-## V0 limits
-
-Desktop WebGL2 is the target. Touch-accessible HUD controls exist, but mobile GPU performance has not been certified. Art is procedural low-poly geometry with a warm illustrated palette, not a full hand-painted asset pipeline. There is one town biome and a decorative canal; stations, bridges, weather, pedestrians and day/night are future milestones. Physics is deterministic at fixed steps; visual frame timing depends on the browser and GPU. Very long travel uses a floating origin for rendering; JavaScript floating-point limits still apply at astronomical distances.
+The static build (`dist/`) is deployed by Vercel from this repository (`vercel.json`). It needs no environment variables or integrations, and it works on any static host.
