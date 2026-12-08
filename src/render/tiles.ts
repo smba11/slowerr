@@ -3,15 +3,10 @@ import type { WorldConfig } from "../world/config";
 import { FAR_TILE, Generator, NEAR_TILE, tileKey, type TileData, type TileRequest } from "../world/tile";
 import type { PartKey } from "../world/architecture";
 import { globals, patchCommon, type PartLibrary } from "./parts";
+import { desiredTiles } from "./streaming";
 
-export interface StreamBudget {
-  nearRadius: number;
-  midRadius: number;
-  farRadius: number;
-  shadows: boolean;
-  /** Max milliseconds per frame spent turning finished tiles into meshes. */
-  buildMs: number;
-}
+import type { StreamBudget } from "./streaming";
+export type { StreamBudget };
 export interface LiveTile {
   key: string;
   data: TileData;
@@ -72,33 +67,8 @@ export class TileManager {
     }
   };
   /** Needed tiles for a focus point, nearest first. */
-  desired(fx: number, fz: number): Map<string, { req: TileRequest; d: number }> {
-    const want = new Map<string, { req: TileRequest; d: number }>();
-    const { nearRadius, midRadius, farRadius } = this.budget;
-    const r = Math.ceil(midRadius / NEAR_TILE) + 1;
-    const ci = Math.floor(fx / NEAR_TILE), cj = Math.floor(fz / NEAR_TILE);
-    for (let i = ci - r; i <= ci + r; i++)
-      for (let j = cj - r; j <= cj + r; j++) {
-        const d = Math.hypot((i + 0.5) * NEAR_TILE - fx, (j + 0.5) * NEAR_TILE - fz);
-        if (d > midRadius) continue;
-        const lod = d < nearRadius ? 0 : 1;
-        const req = { tx: i, tz: j, lod };
-        want.set(`n:${i}:${j}`, { req, d });
-      }
-    const rf = Math.ceil(farRadius / FAR_TILE) + 1;
-    const fi = Math.floor(fx / FAR_TILE), fj = Math.floor(fz / FAR_TILE);
-    for (let i = fi - rf; i <= fi + rf; i++)
-      for (let j = fj - rf; j <= fj + rf; j++) {
-        // distance from focus to nearest point of the far tile
-        const nx = Math.max(i * FAR_TILE, Math.min(fx, (i + 1) * FAR_TILE)), nz = Math.max(j * FAR_TILE, Math.min(fz, (j + 1) * FAR_TILE));
-        const d = Math.hypot(nx - fx, nz - fz);
-        if (d > farRadius) continue;
-        // Entirely inside the detailed disc? then it would be fully cut away.
-        const corners = [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]].map(([a, b]) => Math.hypot(a * FAR_TILE - fx, b * FAR_TILE - fz));
-        if (Math.max(...corners) < midRadius - 140) continue;
-        want.set(`f:${i}:${j}`, { req: { tx: i, tz: j, lod: 2 }, d: d + 250 });
-      }
-    return want;
+  desired(fx: number, fz: number) {
+    return desiredTiles(fx, fz, this.budget);
   }
   /** Per-frame update. fx/fz is the (predicted) focus in world metres. Returns true when the immediate area is ready. */
   update(fx: number, fz: number, px: number, pz: number) {

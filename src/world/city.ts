@@ -391,10 +391,14 @@ export class CityPlanner {
         const corners = obb(px, pz, bw, depth, tx, tz);
         if (!corners.every((_, k) => k % 2 || pointInPoly(corners[k], corners[k + 1], poly))) continue;
         if (placed.some((o) => obbOverlap(o, corners))) continue;
-        const clearance = prox.clearance([...corners, px, pz], 30);
-        const nearRail = prox.nearest(px, pz, 30);
-        const need = nearRail && nearRail.seg.urban > 0.3 && nearRail.seg.flag === 0 ? 26 : 9;
-        if (clearance < need) continue;
+        // Keep clear of the track; along tram boulevards also leave room for the frontage row.
+        let blocked = false;
+        for (let k = 0; k < 10 && !blocked; k += 2) {
+          const qx = k < 8 ? corners[k] : px, qz = k < 8 ? corners[k + 1] : pz;
+          const n = prox.nearest(qx, qz, 30);
+          if (n && n.d < (n.seg.urban > 0.3 && n.seg.flag === 0 ? 24 : 9)) blocked = true;
+        }
+        if (blocked) continue;
         let lo = Infinity, hi = -Infinity, wet = false;
         for (let k = 0; k < 8; k += 2) {
           const y = world.height(corners[k], corners[k + 1]);
@@ -462,9 +466,17 @@ export class CityPlanner {
           if (r() > Math.min(0.97, 0.7 + 0.3 * density)) continue;
           const depth = 9 + r() * 4;
           const off = 9.5 + depth / 2;
-          const inner = curv * side < 0; // curve turns toward this side
-          const shrink = inner ? Math.max(0.4, 1 - Math.abs(curv) * (off + depth / 2)) : 1;
-          const w = (SLOT - 0.25) * shrink;
+          // Width limited by the distance to neighbouring slots at the front and back
+          // building lines, so façades never overlap on the inside of curves.
+          let w = SLOT - 0.25;
+          for (const o of [9.5, 22.6])
+            for (const nb of [slot - 1, slot + 1]) {
+              const q = slotPoint(e, nb, SLOT, side, o);
+              const me = slotPoint(e, slot, SLOT, side, o);
+              if (q && me) w = Math.min(w, Math.hypot(q[0] - me[0], q[1] - me[1]) - 0.4);
+            }
+          if (w < 5) continue;
+          void curv;
           const nx = -tz * side, nz = tx * side;
           const px = x + nx * off, pz = z + nz * off;
           if (px < x0 || px >= x0 + size || pz < z0 || pz >= z0 + size) continue;
@@ -556,6 +568,16 @@ export class CityPlanner {
   }
 }
 
+/** Point at a lateral offset from the track at the centre of a frontage slot. */
+function slotPoint(e: { n: number; xs: Float64Array; zs: Float64Array }, slot: number, SLOT: number, side: number, off: number): [number, number] | null {
+  const s = slot * SLOT + SLOT / 2;
+  const k = Math.round(s / 2);
+  if (k < 0 || k >= e.n) return null;
+  const k1 = Math.min(e.n - 1, k + 1), k0 = Math.max(0, k - 1);
+  const tx = e.xs[k1] - e.xs[k0], tz = e.zs[k1] - e.zs[k0];
+  const l = Math.hypot(tx, tz) || 1;
+  return [e.xs[k] + (-tz / l) * side * off, e.zs[k] + (tx / l) * side * off];
+}
 interface Profile {
   families: Family[];
   roofs: RoofKind[];
@@ -648,6 +670,8 @@ export function insetQuad(q: number[], d: number[]): number[] | null {
     const ox = p[2 * i], oz = p[2 * i + 1], qx = p[(2 * i + 2) % 8], qz = p[(2 * i + 3) % 8];
     if ((bx - ax) * (qx - ox) + (bz - az) * (qz - oz) <= 0) return null;
   }
+  // The inset must lie inside the original block (skewed blocks can overshoot).
+  for (let i = 0; i < 8; i += 2) if (!pointInPoly(out[i], out[i + 1], p)) return null;
   return out;
 }
 export function pointInPoly(x: number, z: number, p: number[]) {

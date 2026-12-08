@@ -199,10 +199,11 @@ export class Journey {
     const leg = this.leg;
     if (p > leg.length) {
       const next = this.predictNext();
-      if (next?.kind === "conn") return Math.abs(next.conn.turn) / Math.max(10, next.conn.length);
+      if (next?.kind === "conn") return next.conn.curvature(p - leg.length);
+      if (next?.kind === "edge") return Math.abs(next.edge.curvature(next.dir > 0 ? JUNCTION_RADIUS + p - leg.length : next.edge.length - JUNCTION_RADIUS - (p - leg.length)));
       return 0;
     }
-    if (leg.kind === "conn") return Math.abs(leg.conn.turn) / Math.max(10, leg.conn.length);
+    if (leg.kind === "conn") return leg.conn.curvature(p);
     const s = leg.dir > 0 ? JUNCTION_RADIUS + p : leg.edge.length - JUNCTION_RADIUS - p;
     return Math.abs(leg.edge.curvature(s));
   }

@@ -445,6 +445,15 @@ export class Connector {
       this.ys[k2] = lerp(from.y, to.y, f * f * (3 - 2 * f));
     }
   }
+  /** Local curvature (1/m) from neighbouring samples. */
+  curvature(s: number): number {
+    const k = clamp(Math.round((s / this.length) * (this.n - 1)), 2, this.n - 3);
+    if (this.n < 6) return Math.abs(this.turn) / Math.max(10, this.length);
+    const ax = this.xs[k] - this.xs[k - 2], az = this.zs[k] - this.zs[k - 2];
+    const bx = this.xs[k + 2] - this.xs[k], bz = this.zs[k + 2] - this.zs[k];
+    const step = (Math.hypot(ax, az) + Math.hypot(bx, bz)) / 2 || 1;
+    return Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz)) / step;
+  }
   sample(s: number, out: Sample): Sample {
     const f = clamp((s / this.length) * (this.n - 1), 0, this.n - 1.000001);
     const k = Math.floor(f), t = f - k;
