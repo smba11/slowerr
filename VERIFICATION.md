@@ -1,32 +1,56 @@
-# V0 verification
+# Verification — M1 + M2 (procedural world rewrite)
 
-Verified October 20, 2026 on Node 24.14 and the Codex desktop in-app Chromium browser, using the production build served by `vite preview` at 1280 × 720.
+Verified December 8, 2026 in the cloud development container, on Node 22.23.
 
-The linked Vercel project completed a production build with state READY for the V0 implementation commit `61432b5`. The deployed page at https://slowerr.vercel.app/ was also opened successfully in the browser: the game UI and 3D canvas initialized and the tram accelerated from rest. The GitHub default branch is `main`; the feature milestone is also retained on `feat/v0-tram-journey`.
+## Automated checks (all pass)
 
-## Automated checks
+- `npm run lint`: no errors.
+- `npx tsc -b`: no errors.
+- `npm run build`: main bundle 396 kB (132 kB gzip), three.js chunk 493 kB (123 kB gzip).
+- `npm test`: 20 of 20 pass.
+  - `tests/world.test.ts` (11):
+    - determinism across seeds
+    - all geography presets
+    - no overlapping settlements
+    - rail grade, curvature and edge endpoints
+    - junction connectors
+    - tile seams and order independence
+    - city depth in every quadrant around a town
+    - no parcel overlaps; no buildings in water or on the track
+    - bounded streaming set
+    - street lattice coherence
+  - `tests/sim.test.ts` (9):
+    - a 90-minute auto journey with no stalls
+    - curve lateral acceleration and top speed
+    - jerk limit
+    - manual mode and station stops
+    - deterministic route choice
+    - save/restore
+    - bounded caches
+    - many seeds
+    - settings and save sanitising
 
-- `npm run lint`: passes, no warnings.
-- `npm test`: all nine tests pass.
-- `npm run build`: TypeScript and Vite succeed. Three.js vendor bundle is approximately 509 kB / 130 kB gzip; Vite prints a non-blocking 500 kB chunk-size advisory.
+## Browser checks
 
-Tests cover reproducible random streams, out-of-order chunk regeneration, seed variation, route tangent continuity, rail gauge, smooth acceleration and stopping, arc-length movement, fixed-step reproducibility, bounded chunk planning at very large distances, camera continuity under floating-origin shifts, rendered road seams, per-instance colors, and owned-versus-shared resource disposal.
+Production build served by `vite preview`, opened in headless Chromium through Playwright, at 1280 × 720. Rendering used **SwiftShader (software WebGL)** because the container has no GPU.
 
-The 100,000 km check exercises the mathematical route and chunk planner. It is not a claim of a 100,000 km browser endurance run.
+Seen working in screenshots:
+- the title menu over a live world, and a running journey
+- chase, cab, orbit and aerial cinematic cameras
+- a city in every direction around the tram; a rural lake, fields and farms
+- night with lit windows, street lamps and the headlight
+- an autumn evening, heavy rain, and winter snow
+- the world map with lines and towns
+- the photo-mode panel
 
-## Browser checks performed
+No page errors appeared in the console.
 
-- 3D town, tram, curved rails, tree-lined sidewalks, shadows, roof courses, and canal render successfully.
-- The tram accelerates from rest to its cruise target; setting the slider to zero produces gradual braking (18 → 13 → 0 km/h).
-- Pause freezes journey time/distance; resuming continues travel. Opening Settings also pauses travel.
-- Follow and driver views show the street; the final aerial cinematic framing shows the tram and surrounding town without the earlier roof obstruction.
-- Graphics selections update and persist across reloads; the world retains a bounded set of nearby chunks as travel crosses boundaries.
-- W and S adjust speed by keyboard; C changes camera.
-- The bell action completes and shows its feedback. Audio synthesis runs without errors; audible output was not independently assessed.
-- Hide/restore interface works; share action reports successful seed-link copy.
-- Entering `clementine` through Settings updates `?seed=clementine`, rebuilds the world, and resets journey progress.
-- Browser console check reports no warnings or errors.
+Scene size at the default quality preset: about 1.2–1.4 M triangles, about 350 draw calls, about 124 tiles and about 80k instances.
 
-## Limits and follow-up
+## Not verified
 
-Frame-rate observations are specific to the current browser and machine and vary during setup, capture, and shader compilation; no broad hardware benchmark is claimed. Mobile GPU support, prolonged memory endurance, and additional browsers are unverified. Art is an original procedural low-poly V0 interpretation of the references; richer district layouts and a hand-painted asset pipeline remain future work. No stations, bridges, weather, pedestrians, or day/night cycle are implemented.
+- **Frame rate on real hardware.** On SwiftShader the game ran at about 10 FPS, which says nothing about GPU performance. No 60 FPS claim is made.
+- Real gamepads, touch devices, Firefox, Safari, and mobile GPUs.
+- Long (1 h+) in-browser memory endurance. Bounded caches and tile disposal are covered by unit tests only.
+- Audio output. It was not heard, only checked to start without errors.
+- The Vercel deployment of this branch. It has not been pushed yet; see HANDOFF.md.

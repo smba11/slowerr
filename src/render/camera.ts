@@ -134,7 +134,9 @@ export class CameraRig {
       default: {
         const tunnel = v.inTunnel;
         const dist = (tunnel ? 9 : 15 + v.length * 0.35) * prefs.distance * this.zoom;
-        const height = (tunnel ? 2.6 : 6.2) * prefs.height * Math.sqrt(this.zoom);
+        let height = (tunnel ? 2.6 : 8) * prefs.height * Math.sqrt(this.zoom);
+        // Never sit level with the overhead wire and its cantilever arms (5.6–6 m).
+        if (!tunnel && height > 4.6 && height < 7.4) height = height < 6 ? 4.6 : 7.4;
         this.desiredPos.copy(v.pos).addScaledVector(fwd, -dist).addScaledVector(right, tunnel ? 0 : -1.6).setY(v.pos.y + height);
         this.desiredLook.copy(v.pos).addScaledVector(fwd, 8).setY(v.pos.y + 2.2);
         snap = 3.5;

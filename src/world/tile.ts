@@ -292,7 +292,7 @@ export class Generator {
             const px = ax + nx * side, pz = az + nz * side;
             const base = flag === 1 ? ay - 0.4 : Math.min(ay, g(px, pz)) - 0.2;
             sink.add("cyl", px, base, pz, 0, 0, 0.22, ay + 6 - base, 0.22, 0x4a5550);
-            sink.add("box", ax + nx * side * 0.5, ay + 5.9, az + nz * side * 0.5, Math.atan2(nx, nz), 0, 0.1, 0.1, side, 0x4a5550);
+            sink.add("box", ax + nx * side * 0.5, ay + 5.95, az + nz * side * 0.5, Math.atan2(nx, nz), 0, 0.06, 0.06, side, 0x4a5550);
           }
         }
       }
